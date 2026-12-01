@@ -108,7 +108,8 @@ Aplicación web de reservas para una peluquería/barbería real con un único pe
 
 **Notificaciones (Telegram, solo al peluquero)**
 - Aviso instantáneo cuando un cliente reserva, cancela o reprograma.
-- Resumen cada noche con las citas del día siguiente. El cron está programado a las 20:00 UTC; en Vercel Hobby llega dentro de esa hora, entre las 21:00 y las 21:59 de Madrid en invierno y entre las 22:00 y las 22:59 en verano.
+- Resumen cada noche con las citas del día siguiente, agrupadas por ciudad. El cron está programado a las 20:00 UTC; en Vercel Hobby llega dentro de esa hora, entre las 21:00 y las 21:59 de Madrid en invierno y entre las 22:00 y las 22:59 en verano.
+- **Recordatorio a los clientes por WhatsApp (gratis, semiautomático):** cada cita del resumen lleva un botón `📲 HH:MM Nombre`. Al pulsarlo se abre WhatsApp con el recordatorio ya escrito, y el peluquero solo tiene que enviarlo. La app no envía nada a los clientes.
 
 ---
 
@@ -133,14 +134,14 @@ El detalle completo de las decisiones de diseño está en [`CLAUDE.md`](Archivos
 │   ├── app/
 │   │   ├── main.py            # App FastAPI, middlewares (CORS, cabeceras de seguridad), routers
 │   │   ├── config.py          # Settings (pydantic-settings, lee .env)
-│   │   ├── constants.py       # FRANJA_MINUTOS, DIAS_MAX_RESERVA, DURACION_MAX_MINUTOS
+│   │   ├── constants.py       # FRANJA_MINUTOS, DIAS_MAX_RESERVA, DURACION_MAX_MINUTOS, ciudades y DIRECCION_ALCALA
 │   │   ├── models.py          # Modelos SQLAlchemy
 │   │   ├── schemas.py         # Esquemas Pydantic (entrada / salida separados)
 │   │   ├── security.py        # JWT + bcrypt
 │   │   ├── dependencies.py    # get_usuario_actual, solo_admin
 │   │   ├── rate_limit.py
-│   │   ├── notificaciones/    # Telegram
-│   │   ├── tareas/            # Lógica del recordatorio diario y de la purga
+│   │   ├── notificaciones/    # Telegram (envío, HTML, límites) y WhatsApp (mensaje y enlace wa.me)
+│   │   ├── tareas/            # Lógica del resumen diario (con botones de WhatsApp) y de la purga
 │   │   └── routers/           # auth, usuarios, servicios, horario, disponibilidad, citas, excepciones, cron
 │   ├── alembic/               # Migraciones
 │   ├── scripts/               # Las mismas tareas por línea de comandos (el cron de Render las usa)
@@ -253,7 +254,7 @@ cd backend
 pytest
 ```
 
-Los tests usan SQLite en memoria (ver [`tests/conftest.py`](backend/tests/conftest.py)), así que no necesitan Docker ni una base de datos levantada. Cada endpoint tiene sus tests: autenticación, citas, disponibilidad, reprogramación, días cerrados, horario, servicios, usuarios, RGPD, notificaciones, recordatorio diario y purga.
+Los tests usan SQLite en memoria (ver [`tests/conftest.py`](backend/tests/conftest.py)), así que no necesitan Docker ni una base de datos levantada. Cada endpoint tiene sus tests: autenticación, citas, disponibilidad, reprogramación, días cerrados, horario, servicios, usuarios, RGPD, notificaciones, recordatorio diario y purga. También hay tests del recordatorio por WhatsApp (teléfono, mensaje, enlace, formato del resumen y división en varios mensajes) y uno que comprueba que la dirección de Alcalá y los nombres de las ciudades coinciden entre backend y frontend (`test_coherencia_ubicaciones.py`, que lee `frontend/src/constants/ubicaciones.js`).
 
 Lint del frontend:
 

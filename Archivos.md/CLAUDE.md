@@ -112,9 +112,9 @@ Fechas concretas cerradas sin tocar el horario semanal; tienen prioridad sobre �
   - frontend: `src/constants/ubicaciones.js`.
 - Agenda, horario, servicios y precios **únicos** para las dos.
 - `POST /citas` recibe `ubicacion` **obligatoria** (422 si falta o no es válida).
-- **Alcalá la Real** tiene local fijo: al elegirla se muestra su dirección, `DIRECCION_ALCALA = 'C/Camino Nuevo Nº 11'` (una sola constante).
-  - Hoy está solo en `frontend/src/constants/ubicaciones.js`.
-  - En la Fase F pasa al backend (`app/constants.py` + un endpoint público sin BD que la sirva al frontend), porque el mensaje de WhatsApp también la usa.
+- **Alcalá la Real** tiene local fijo: al elegirla se muestra su dirección, `DIRECCION_ALCALA = 'C/Camino Nuevo Nº 11'` (la `º` es U+00BA).
+  - Está **duplicada a propósito** (Fase F): en `backend/app/constants.py` (la usa el mensaje de WhatsApp) y en `frontend/src/constants/ubicaciones.js` (la usa la reserva). **Sin endpoint público** que la sirva.
+  - `backend/tests/test_coherencia_ubicaciones.py` lee el fichero del frontend y falla, diciendo qué valor difiere, si `DIRECCION_ALCALA` o los nombres de las ciudades (`NOMBRES_UBICACION` / `UBICACIONES`) no coinciden. Si el fichero del frontend no existe, falla (no se salta). Al cambiar uno, cambiar los dos.
 - **Granada** no tiene dirección fija: se muestra un texto indicando que el peluquero contactará por Instagram para concretar.
 - La reprogramación **mantiene la ciudad** (igual que el servicio, no se cambia).
 - Migraciones (las dos aplicadas en Neon):
@@ -130,7 +130,9 @@ Fechas concretas cerradas sin tocar el horario semanal; tienen prioridad sobre �
 - En la reserva aparece **precargado** si ya lo tiene; si lo cambia, se actualiza el perfil. Si se envía en `POST /citas`, se guarda en el perfil **en la misma transacción** que la cita. El `cliente_id` sigue saliendo del token.
 - Editable en "Mi cuenta" (`PATCH /usuarios/me`: está en la whitelist; se puede cambiar pero no vaciar).
 - Visible para el admin en la agenda y en la pestaña Clientes, como enlace `https://instagram.com/<usuario>`.
-- Va en los avisos de Telegram (con enlace), en texto plano, sin `parse_mode` y con la vista previa de enlaces desactivada. Si algún día se usa `parse_mode`, hay que escapar el usuario (`_` y `.` pueden romper el formato).
+- Va en los avisos de Telegram con la vista previa de enlaces desactivada:
+  - **Avisos instantáneos** (reserva, cancelación, reprogramación): texto plano, **sin `parse_mode`** (no hay que escapar nada).
+  - **Resumen diario** (Fase F): `parse_mode="HTML"`, con el Instagram como `<a href="https://instagram.com/<usuario>">@<usuario></a>`. Todo dato dinámico del texto (nombre, Instagram, teléfono y las URLs de los `href`) pasa por `escapar_html()` (`app/notificaciones/telegram.py`, `html.escape(..., quote=True)`), el único helper de escape. Ningún f-string mezcla HTML con datos sin escapar. Los botones de WhatsApp (`reply_markup`) son JSON en texto plano: ni su etiqueta ni su URL se escapan.
 - RGPD: está incluido en la exportación (`GET /usuarios/me/datos`), se pone a NULL al anonimizar (`DELETE /usuarios/me`) y figura en "datos recogidos" de la política de privacidad como **obligatorio para reservar**, con su finalidad (canal de contacto del peluquero con el cliente). Ojo: pedirlo obligatorio teniendo ya el teléfono choca con el principio de minimización; la justificación la asume el titular.
 ---
  
@@ -139,8 +141,39 @@ Fechas concretas cerradas sin tocar el horario semanal; tienen prioridad sobre �
 Solo al peluquero (nunca al cliente, en V1). `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID` en variables de entorno; si faltan, no se envía nada.
  
 1. **Avisos instantáneos**: envío **síncrono, tras el commit**, con timeout de 3 s (`TELEGRAM_TIMEOUT_SEGUNDOS`). Los fallos se registran sin datos personales ni token y **nunca rompen** la operación. Se avisa cuando un cliente **reserva**, **cancela** (solo si cancela el cliente) o **reprograma** (indicando de → a). Mensaje: nombre, teléfono, servicio, fecha y hora, **ciudad**, **Instagram** (si lo hay) y acción.
-2. **Recordatorio diario**: `GET /cron/recordatorio`, llamado por Vercel Cron con schedule `0 20 * * *` (UTC). En Hobby la precisión es de ±59 min: 21:00–21:59 Madrid en invierno y 22:00–22:59 en verano. "Mañana" se calcula en Europe/Madrid. Se envía SIEMPRE: sin citas → "Mañana DD/MM no tienes citas"; con citas → una línea por cita con hora, nombre, **ciudad**, Instagram y **enlace de recordatorio por WhatsApp** (ver punto 3). Entrega "best effort" (posibles duplicados u omisiones).
-3. **Recordatorios a clientes por WhatsApp (gratis, semiautomáticos — Fase F)**: en cada línea del resumen diario va un enlace `https://wa.me/<telefono>?text=<mensaje>` (teléfono en formato internacional sin `+`, mensaje URL-encoded). El peluquero lo pulsa, se abre WhatsApp con el mensaje ya escrito y él le da a enviar: la app **no envía nada a los clientes**. Mensaje: saludo con el nombre, "te recuerdo tu cita de mañana DD/MM a las HH:MM", ciudad (+ `DIRECCION_ALCALA` si es Alcalá) y firma "RM Molina Style". Solo el recordatorio, sin promociones. Si el teléfono no es válido, la línea va sin enlace. Si el resumen supera el límite de 4096 caracteres de Telegram, dividirlo en varios mensajes. Nunca usar bots no oficiales de WhatsApp (incumplen sus términos y pueden bloquear el número).
+2. **Recordatorio diario**: `GET /cron/recordatorio`, llamado por Vercel Cron con schedule `0 20 * * *` (UTC). En Hobby la precisión es de ±59 min: 21:00–21:59 Madrid en invierno y 22:00–22:59 en verano. "Mañana" se calcula en Europe/Madrid. Incluye las citas activas de mañana. Se envía SIEMPRE, con `parse_mode="HTML"`: sin citas → "Mañana DD/MM no tienes citas" (sin botones); con citas → resumen agrupado por ciudad con un **botón de recordatorio por WhatsApp** por cita (ver punto 3), dividido en varios mensajes si hace falta. Entrega "best effort" (posibles duplicados u omisiones).
+3. **Recordatorios a clientes por WhatsApp (gratis, semiautomáticos — Fase F)**: cada cita del resumen diario lleva un botón de URL `https://wa.me/<telefono>?text=<mensaje>`. El peluquero lo pulsa, Telegram pregunta "¿Abrir enlace?" (lo pone la app de Telegram en todo botón o enlace con texto; no se puede quitar), se abre WhatsApp con el mensaje ya escrito y él le da a enviar: la app **no envía nada a los clientes**. Se eligieron botones frente al enlace de texto (mismos toques, más claros y fáciles de pulsar en el móvil) y frente al enlace visible (sin aviso, pero una URL ilegible por cita). Nunca usar bots no oficiales de WhatsApp (incumplen sus términos y pueden bloquear el número); el envío automático solo sería posible con la API oficial de WhatsApp Business (de pago, fuera de alcance). Código: `app/notificaciones/whatsapp.py` (funciones puras) y `app/tareas/recordatorio.py`.
+   - **Mensaje** (plantilla única `PLANTILLA_RECORDATORIO_WHATSAPP`, pendiente de que la valide el peluquero). Solo el recordatorio, sin promociones:
+     ```
+     Hola {nombre}, te recuerdo tu cita de mañana {DD/MM} a las {HH:MM} en {lugar}.
+     Si no puedes venir, cancélala en rmolinastyle.com o avísame por aquí.
+     RM Molina Style
+     ```
+     - `{nombre}` (`nombre_saludo`): primera palabra de `nombre_completo`; si está toda en minúsculas (`islower()`), con `.title()` ("juan" → "Juan", "josé-luis" → "José-Luis"); si no, tal cual ("McDonald"). La etiqueta del botón usa el mismo nombre; el texto del resumen muestra `nombre_completo` tal como está guardado.
+     - Fecha y hora con ceros a la izquierda (24 h, Europe/Madrid).
+     - `{lugar}`: nombre de `NOMBRES_UBICACION` (nunca escrito a mano) y, en Alcalá, ` (DIRECCION_ALCALA)`. Ej.: "en Alcalá la Real (C/Camino Nuevo Nº 11)." / "en Granada.".
+   - **Teléfono** (`telefono_whatsapp`): se quita todo lo que no sea dígito y el prefijo `00`; 9 dígitos que empiezan por 6 o 7 → `"34" + número`; 11 dígitos `34` + [67]… → tal cual; cualquier otro caso (fijos 8/9, longitud incorrecta, vacío, `None`) → sin botón: la línea muestra "sin WhatsApp (<teléfono guardado>)" en cursiva. `Usuario.telefono` se guarda con 9 dígitos sin prefijo (`_validar_telefono`), pero los admins del seed o cuentas muy antiguas pueden tener otro formato.
+   - **Enlace**: `https://wa.me/<tel>?text=` + `urllib.parse.quote(mensaje, safe="")` (UTF-8; espacios `%20`, saltos `%0A`; nunca `quote_plus`).
+   - **Formato del resumen** (formato "C", elegido por el usuario mirando el móvil):
+     ```
+     <b>Citas para mañana DD/MM</b> (N)
+
+     📍 <b>Alcalá la Real</b> (n)
+     HH:MM — Nombre Completo · <a>@instagram</a>
+     HH:MM — Nombre Completo · <a>@instagram</a> · <i>sin WhatsApp (tel)</i>
+
+     📍 <b>Granada</b> (n)
+     HH:MM — Nombre Completo · <a>@instagram</a>
+     [📲 09:00 Lucía] [📲 09:30 Juan]      ← botones de URL wa.me
+     ```
+     - Texto agrupado por ciudad en el orden de `NOMBRES_UBICACION` (las ciudades sin citas no salen) y, dentro de cada ciudad, por hora.
+     - Botones `📲 HH:MM Nombre`, **2 por fila** (`BOTONES_POR_FILA`, para no alargar el mensaje en el móvil), en orden de hora mezclando ciudades; solo las citas con móvil válido.
+   - **División** (`dividir_resumen`, pura): solo se corta entre citas. Cada mensaje cumple dos límites:
+     - texto ≤ `TELEGRAM_LIMITE_MENSAJE = 4096`, medido sobre el HTML crudo en unidades UTF-16 (conservador: Telegram cuenta tras parsear);
+     - botones ≤ `TELEGRAM_LIMITE_TECLADO = 8000` (`longitud_boton`: bytes UTF-8 de etiqueta + URL). Telegram no lo documenta: medido el 01/12/2026, acepta 25 botones de ~356 (8900) y rechaza 26 (9256) con "reply markup is too long". Caben ~21 citas con WhatsApp por mensaje.
+     - Cada mensaje lleva **solo los botones de sus citas**. La cabecera general va en el primero; si hay más de uno se numeran `(1/N) …` y `(i/N)` en una línea propia; una ciudad que sigue de un mensaje anterior repite su cabecera como `📍 <b>Ciudad</b> (n, cont.)`.
+   - **Envío**: secuencial y en orden, con 1 s de pausa **entre** mensajes (`PAUSA_ENTRE_MENSAJES_SEGUNDOS`, por el límite de Telegram de ~1 mensaje/s por chat). Si falla uno, se registra (solo fecha y nº de mensaje) y se siguen enviando los demás. `enviar_recordatorio` devuelve `True` solo si se entregaron todos.
+   - **Logs**: nunca el texto del mensaje, los botones, los nombres, los teléfonos ni los enlaces wa.me.
 Endpoints `/cron/*`: protegidos con `Authorization: Bearer <CRON_SECRET>` (comparación en tiempo constante; 401 si no coincide; 404 si falta `CRON_SECRET`), con `include_in_schema=False`. La lógica está en `app/tareas/`; los scripts de `scripts/` siguen funcionando por línea de comandos.
  
 ---
@@ -216,6 +249,7 @@ NO usar nunca la etiqueta "Confirmada".
 - HTTPS. Backend con cabeceras de seguridad (HSTS, CSP, X-Frame-Options, nosniff, Referrer-Policy). Frontend con cabeceras en `frontend/vercel.json` (HSTS, X-Frame-Options DENY, Referrer-Policy, nosniff, CSP sin `unsafe-inline`). **Nada de scripts inline**: el script del tema está en `public/tema-init.js`. React escapa por defecto; nunca `dangerouslySetInnerHTML`.
 - Rate limiting: `/login` y `/registro` estricto por IP (~5/min); `POST /citas` por usuario. En serverless es "best effort".
 - No filtrar stack traces (500 genérico). No registrar datos personales, contraseñas ni tokens.
+  - Los loggers `httpx` y `httpcore` están fijados en WARNING (`app/notificaciones/telegram.py`): httpx registra en INFO la URL de cada petición y la de Telegram lleva el token (`/bot<TOKEN>/sendMessage`). No bajarlos de nivel. Lo vigila `test_token_no_aparece_en_los_logs_de_httpx`.
 ---
  
 ## Cumplimiento legal (RGPD, LOPDGDD, LSSI-CE — España)

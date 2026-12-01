@@ -95,11 +95,12 @@ Definidos en [`backend/vercel.json`](../backend/vercel.json) (horas en **UTC**):
 
 | Ruta | Schedule | Qué hace |
 |---|---|---|
-| `/cron/recordatorio` | `0 20 * * *` | Resumen de las citas de mañana al peluquero por Telegram ("mañana" calculado en Europe/Madrid). |
+| `/cron/recordatorio` | `0 20 * * *` | Resumen de las citas de mañana al peluquero por Telegram ("mañana" calculado en Europe/Madrid), con un botón de recordatorio por WhatsApp por cita. |
 | `/cron/purga` | `0 3 * * *` | Purga RGPD de citas anteriores a `RETENCION_MESES`. |
 
 - **Precisión en Hobby: ±59 min dentro de la hora.** `0 20` UTC llega entre las **22:00 y las 22:59** de Madrid en verano (CEST) y entre las **21:00 y las 21:59** en invierno (CET).
 - Vercel solo ejecuta crons en el deployment de **producción**, **no reintenta** si fallan y la entrega es "best effort" (muy rara vez puede saltarse una ejecución o duplicarla). Las dos tareas son seguras ante duplicados: la purga es idempotente y el recordatorio, como mucho, se recibiría dos veces.
+- **Duración del recordatorio**: en un día muy lleno el resumen se divide en varios mensajes (unas 21 citas con WhatsApp por mensaje), con un timeout de 3 s por mensaje y 1 s de pausa entre mensajes. Lo normal son 1–3 s, pero conviene que la *Max Duration* de la función (Settings → Functions) deje margen. Sin Fluid compute, el límite de Hobby es de 10 s.
 - Vercel envía `Authorization: Bearer <CRON_SECRET>` automáticamente. El backend lo compara en tiempo constante: **401** si no coincide; **404** si `CRON_SECRET` no está definida (desactivados).
 
 **Generar `CRON_SECRET`:**
@@ -221,3 +222,4 @@ Hazlo en una franja tranquila (p. ej. por la noche).
 - **Neon Free**: la restauración a un punto anterior solo cubre una ventana corta (6 h). Por eso se hace un `pg_dump` semanal con la URL directa, cifrado y fuera del portátil (`backup-rm.ps1`, fuera del repo; ver `ESTADO_PROYECTO.md`).
 - **Previews de Vercel**: la CSP bloquea la barra de herramientas de Vercel en los deployments de preview (no afecta a producción). Además, las previews **no tienen `DATABASE_URL`**, que solo está en *Production*, así que en ellas el backend no arranca. Las ramas se prueban en local.
 - **Avisos de Telegram síncronos**: se envían dentro de la petición, tras confirmar la operación, con un timeout de 3 s. Si Telegram falla, la reserva/cancelación/reprogramación se completa igualmente (el fallo solo se registra).
+- **El token de Telegram no sale en los logs**: la URL de cada petición a Telegram lleva el token (`/bot<TOKEN>/sendMessage`) y httpx la registra en INFO. Por eso los loggers `httpx` y `httpcore` están fijados en WARNING (`app/notificaciones/telegram.py`). Hasta la Fase F no lo estaban: si en logs antiguos de Vercel aparece `api.telegram.org/bot`, hay que revocar el token en @BotFather y cambiarlo en Vercel.

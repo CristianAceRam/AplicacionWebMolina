@@ -321,3 +321,111 @@ def test_payload_desactiva_vista_previa_de_enlaces():
     assert "disable_web_page_preview" not in payload
     assert "parse_mode" not in payload
     assert payload["text"] == "Instagram: https://instagram.com/juan"
+
+
+# ── Bloque E: el token nunca aparece en los logs de httpx ─────────────────────
+
+def test_token_no_aparece_en_los_logs_de_httpx(monkeypatch, caplog):
+    """
+    httpx registra a nivel INFO la URL de cada petición ("HTTP Request: POST https://
+    api.telegram.org/bot<TOKEN>/sendMessage ..."). Aunque toda la app (o un script con
+    logging.basicConfig(level=INFO)) registre INFO, el token no debe salir en los logs.
+    Petición real de httpx con el transporte simulado (no sale a la red).
+    """
+    import logging
+
+    from app.config import settings
+    from app.notificaciones.telegram import enviar_aviso_peluquero
+
+    token = "123456:TOKEN-SECRETO-de-prueba"
+    monkeypatch.setattr(settings, "telegram_bot_token", token)
+    monkeypatch.setattr(settings, "telegram_chat_id", "999")
+    peticiones = []
+
+    def transporte_falso(self, request):
+        peticiones.append(str(request.url))
+        return httpx.Response(200, json={"ok": True})
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", transporte_falso)
+
+    with caplog.at_level(logging.DEBUG):  # el nivel más permisivo en la raíz
+        assert enviar_aviso_peluquero("hola") is True
+
+    assert len(peticiones) == 1 and token in peticiones[0]  # la petición se hizo de verdad
+    assert token not in caplog.text
+    assert "api.telegram.org/bot" not in caplog.text
+
+
+# ── Bloque F: Fase F — parse_mode solo en el resumen diario ───────────────────
+
+def test_payload_con_parse_mode_html():
+    """parse_mode="HTML" (solo lo usa el resumen diario) se envía y la vista previa sigue desactivada."""
+    from app.notificaciones.telegram import enviar_aviso_peluquero
+
+    with (
+        patch("app.notificaciones.telegram.settings") as mock_cfg,
+        patch("app.notificaciones.telegram.httpx.post") as mock_post,
+    ):
+        mock_cfg.telegram_bot_token = "tok"
+        mock_cfg.telegram_chat_id = "999"
+        mock_post.return_value = httpx.Response(200)
+        assert enviar_aviso_peluquero("<b>hola</b>", parse_mode="HTML") is True
+
+    payload = mock_post.call_args.kwargs["json"]
+    assert payload["parse_mode"] == "HTML"
+    assert payload["link_preview_options"] == {"is_disabled": True}
+    assert payload["text"] == "<b>hola</b>"
+    assert "reply_markup" not in payload
+
+
+def test_payload_con_botones():
+    """reply_markup (solo lo usa el resumen diario) se envía tal cual."""
+    from app.notificaciones.telegram import enviar_aviso_peluquero
+
+    teclado = {"inline_keyboard": [[{"text": "📲 10:00 Ana", "url": "https://wa.me/34612345678?text=Hola"}]]}
+    with (
+        patch("app.notificaciones.telegram.settings") as mock_cfg,
+        patch("app.notificaciones.telegram.httpx.post") as mock_post,
+    ):
+        mock_cfg.telegram_bot_token = "tok"
+        mock_cfg.telegram_chat_id = "999"
+        mock_post.return_value = httpx.Response(200)
+        assert enviar_aviso_peluquero("hola", parse_mode="HTML", reply_markup=teclado) is True
+
+    payload = mock_post.call_args.kwargs["json"]
+    assert payload["reply_markup"] == teclado
+    assert payload["link_preview_options"] == {"is_disabled": True}
+
+
+def test_avisos_instantaneos_siguen_sin_parse_mode(client, db_session, cliente_token, servicio_corte, monkeypatch):
+    """Regresión: reserva, reprogramación y cancelación envían texto plano, sin parse_mode ni botones."""
+    from datetime import date, time, timedelta
+
+    from app.config import settings
+    from app.models import HorarioPeluquero
+
+    monkeypatch.setattr(settings, "telegram_bot_token", "tok")
+    monkeypatch.setattr(settings, "telegram_chat_id", "999")
+    origen = date.today() + timedelta(days=2)
+    destino = date.today() + timedelta(days=3)
+    for f in (origen, destino):
+        db_session.add(HorarioPeluquero(dia_semana=f.weekday(), hora_apertura=time(9, 0), hora_cierre=time(18, 0)))
+    db_session.commit()
+
+    with patch("app.notificaciones.telegram.httpx.post", return_value=httpx.Response(200)) as mock_post:
+        cita_id = _reservar(client, cliente_token, servicio_corte.id, origen)
+        r = client.patch(
+            f"/citas/{cita_id}/reprogramar",
+            json={"fecha": str(destino), "hora_inicio": "11:00:00"},
+            headers=_auth(cliente_token),
+        )
+        assert r.status_code == 200
+        r = client.patch(f"/citas/{cita_id}/cancelar", headers=_auth(cliente_token))
+        assert r.status_code == 200
+
+    assert mock_post.call_count == 3
+    for llamada in mock_post.call_args_list:
+        payload = llamada.kwargs["json"]
+        assert "parse_mode" not in payload
+        assert "reply_markup" not in payload
+        assert payload["link_preview_options"] == {"is_disabled": True}

@@ -10,5 +10,11 @@ NOMBRES_UBICACION = {
     "granada": "Granada",
 }
 
+# Dirección del local de Alcalá la Real (Granada no tiene local fijo).
+# Hay una copia en frontend/src/constants/ubicaciones.js (DIRECCION_ALCALA);
+# tests/test_coherencia_ubicaciones.py falla si las dos no coinciden, igual que
+# si no coinciden los nombres de NOMBRES_UBICACION con los del frontend.
+DIRECCION_ALCALA = "C/Camino Nuevo Nº 11"
+
 # Longitud máxima de un usuario de Instagram (regla de Instagram).
 INSTAGRAM_MAX_LONGITUD = 30

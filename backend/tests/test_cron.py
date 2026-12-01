@@ -1,5 +1,5 @@
 """Tests de los endpoints /cron/* (Vercel Cron, protegidos con CRON_SECRET)."""
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -61,6 +61,49 @@ def test_recordatorio_200(client, cron_activo):
     assert r.json() == {"ok": True, "enviado": True}
     mock_fn.assert_called_once()
     assert "no tienes citas" in mock_fn.call_args[0][0].lower()
+
+
+def test_recordatorio_con_citas_envia_en_html(client, cron_activo, db_session, servicio_corte, monkeypatch):
+    """Con citas, el cron envía el resumen con parse_mode=HTML y el enlace de WhatsApp."""
+    monkeypatch.setattr("app.tareas.recordatorio.sleep", lambda _s: None)
+    u = Usuario(
+        email="cronrec@test.com",
+        password_hash=hash_password("x"),
+        telefono="612345678",
+        nombre_completo="Cron Recordatorio",
+        rol=Rol.cliente,
+        instagram="cron.rec",
+    )
+    db_session.add(u)
+    db_session.commit()
+    db_session.add(Cita(
+        cliente_id=u.id,
+        servicio_id=servicio_corte.id,
+        fecha=date.today() + timedelta(days=1),   # "mañana": la hora de Madrid se fija abajo
+        hora_inicio=time(10, 0),
+        hora_fin=time(10, 30),
+        estado=EstadoCita.activa,
+        ubicacion=Ubicacion.granada,
+    ))
+    db_session.commit()
+
+    with (
+        patch("app.tareas.recordatorio.datetime") as mock_dt,
+        patch("app.tareas.recordatorio.enviar_aviso_peluquero", return_value=True) as mock_fn,
+    ):
+        mock_dt.now.return_value = datetime.combine(date.today(), time(21, 0))
+        r = client.get("/cron/recordatorio", headers=_bearer(_SECRETO))
+
+    assert r.status_code == 200
+    assert r.json() == {"ok": True, "enviado": True}
+    mock_fn.assert_called_once()
+    assert mock_fn.call_args.kwargs["parse_mode"] == "HTML"
+    mensaje = mock_fn.call_args[0][0]
+    assert "📍 <b>Granada</b> (1)" in mensaje
+    assert '<a href="https://instagram.com/cron.rec">@cron.rec</a>' in mensaje
+    [[boton]] = mock_fn.call_args.kwargs["reply_markup"]["inline_keyboard"]
+    assert boton["text"] == "📲 10:00 Cron"
+    assert boton["url"].startswith("https://wa.me/34612345678?text=Hola%20Cron%2C%20")
 
 
 def test_purga_200_borra_antiguas(client, cron_activo, db_session, servicio_corte):

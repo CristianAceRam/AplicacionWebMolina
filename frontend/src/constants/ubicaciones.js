@@ -1,5 +1,10 @@
 // Ciudades donde trabaja el peluquero (agenda, horario y servicios únicos para las dos).
 // Las claves coinciden con Cita.ubicacion en el backend (app/constants.py → NOMBRES_UBICACION).
+//
+// COPIA en el backend: backend/app/constants.py (NOMBRES_UBICACION y DIRECCION_ALCALA,
+// que usa el recordatorio por WhatsApp). Si cambias aquí un nombre de ciudad o la
+// dirección, cámbialo también allí: backend/tests/test_coherencia_ubicaciones.py falla
+// si no coinciden.
 export const UBICACIONES = [
   { id: 'alcala',  nombre: 'Alcalá la Real' },
   { id: 'granada', nombre: 'Granada' },

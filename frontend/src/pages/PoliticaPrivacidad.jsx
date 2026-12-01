@@ -32,6 +32,10 @@ export default function PoliticaPrivacidad() {
       <ul>
         <li>Gestionar el registro de usuarios y el acceso al servicio de reservas.</li>
         <li>Gestionar, confirmar y recordar las citas reservadas.</li>
+        <li>
+          Recordarte tu cita el día anterior: el peluquero puede enviarte un recordatorio por
+          WhatsApp, a tu número de teléfono, desde su propio móvil.
+        </li>
         <li>Contactar al cliente en caso de cambios o incidencias en su cita.</li>
         <li>
           Usuario de Instagram: canal de contacto del peluquero con el cliente sobre sus citas (en
@@ -83,8 +87,9 @@ export default function PoliticaPrivacidad() {
       <h2>Transferencias internacionales</h2>
       <p>
         El uso de Telegram para el envío de notificaciones al peluquero implica la transferencia de
-        datos (nombre del cliente, teléfono, fecha y hora de la cita) a servidores fuera del Espacio
-        Económico Europeo. La base legal de esta transferencia es: [indicar mecanismo aplicable].
+        datos (nombre del cliente, teléfono, usuario de Instagram, fecha, hora y ciudad de la cita)
+        a servidores fuera del Espacio Económico Europeo. La base legal de esta transferencia es:
+        [indicar mecanismo aplicable].
       </p>
       <p>
         El alojamiento de la aplicación lo presta Vercel Inc., empresa con sede en EE. UU. Aunque
@@ -94,8 +99,9 @@ export default function PoliticaPrivacidad() {
         cláusulas contractuales tipo].
       </p>
       <p>
-        Cuando el peluquero contacta contigo por Instagram, la comunicación la presta Meta
-        Platforms, que puede tratar los datos fuera del Espacio Económico Europeo. [Indicar el
+        Cuando el peluquero contacta contigo por Instagram o te envía por WhatsApp el recordatorio
+        de tu cita, la comunicación la presta Meta (Instagram y WhatsApp), que puede tratar los
+        datos fuera del Espacio Económico Europeo. [Indicar el
         mecanismo de transferencia aplicable y el papel de Meta en este tratamiento.]
       </p>
 
