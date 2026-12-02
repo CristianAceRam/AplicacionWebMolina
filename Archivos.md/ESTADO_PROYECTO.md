@@ -1,6 +1,6 @@
 # Estado del proyecto — Gestor de Citas Peluquería RM
  
-> Documento de continuidad. Léelo junto a `CLAUDE.md` para retomar el proyecto en cualquier chat nuevo. Última actualización: 1 de diciembre de 2026.
+> Documento de continuidad. Léelo junto a `CLAUDE.md` para retomar el proyecto en cualquier chat nuevo. Última actualización: 2 de diciembre de 2026.
  
 ## Qué es
  
@@ -8,9 +8,12 @@ App web de gestión de citas para una peluquería/barbería real (RM, de Molina)
  
 ---
  
-## Situación actual (1 de diciembre de 2026)
+## Situación actual (2 de diciembre de 2026)
  
-- **Fase F (recordatorios por WhatsApp) implementada y verificada en local** en la rama `feature/recordatorio-whatsapp` (creada desde `main` en `9321c39`). **Aún sin commit ni merge**: el siguiente paso es hacer el commit, mezclar en `main` (no tiene migraciones) y comprobar el primer resumen nocturno en producción. Detalle en "Completado" (punto 16) y "Siguiente paso".
+- **Fase F (recordatorios por WhatsApp) en producción desde el 1 de diciembre de 2026**:
+  - commit `732a09a` en `feature/recordatorio-whatsapp`, merge fast-forward a `main` y push; Vercel desplegó solo (sin migraciones);
+  - **confirmado en producción**: el resumen nocturno le llega a Molina agrupado por ciudad y con los botones 📲, que abren WhatsApp con el recordatorio ya escrito. El flujo funciona desde la noche del 1 dic;
+  - los pendientes de después del despliegue están resueltos (ver "Pendientes menores"). Detalle en "Completado", punto 16.
 - **Dos formas de despliegue** preparadas en el repo, con el mismo código:
   - **Vercel + Neon**: la de producción. Se usa **a petición de Molina, dueño del negocio**, por coste (~0 €). Guía en `DESPLIEGUE_VERCEL.md`.
   - **Render**: la alternativa, solo como configuración en el repo (`render.yaml` + `DESPLIEGUE_RENDER.md`). **No hay nada desplegado en Render**: se borró el 10 de noviembre de 2026. Para usarlo habría que montarlo **desde cero** con `render.yaml` (Blueprint nuevo) y llevar los datos desde Neon con `pg_dump`/`pg_restore`. La versión que estuvo en producción está en la rama `render` y en el tag `render-v1`.
@@ -88,7 +91,7 @@ App web de gestión de citas para una peluquería/barbería real (RM, de Molina)
       - con `POST /usuarios/me/cerrar-sesiones` (204, para cliente y admin).
     - **Caducidad**: admin 12 h (`ADMIN_TOKEN_EXPIRE_MINUTES`, por defecto 720) y cliente 7 días (`ACCESS_TOKEN_EXPIRE_MINUTES`).
     - **303 tests** en verde.
-16. **Fase F — recordatorios a clientes por WhatsApp** (1 dic 2026, en `feature/recordatorio-whatsapp`, **pendiente de commit y merge**). Detalle técnico en `CLAUDE.md` ("Notificaciones", punto 3).
+16. **Fase F — recordatorios a clientes por WhatsApp** (**en producción desde el 1 dic 2026**, commit `732a09a`, rama `feature/recordatorio-whatsapp` mezclada en `main` con fast-forward). Detalle técnico en `CLAUDE.md` ("Notificaciones", punto 3).
     - **Cómo funciona**: cada cita del resumen diario de Telegram lleva un botón `📲 HH:MM Nombre` con un enlace `wa.me` y el recordatorio ya escrito. Molina lo pulsa, confirma el "¿Abrir enlace?" de Telegram y envía desde su WhatsApp. La app no envía nada a los clientes.
     - **Formato elegido por Cristian probándolo en el móvil** (opción "C"): texto agrupado por ciudad (`📍 Alcalá la Real (n)` / `📍 Granada (n)`, cada una por hora) y botones de 2 en 2 por hora. Se descartaron el enlace de texto "Enviar recordatorio" (mismos toques y hasta 3 mensajes en un día lleno) y el enlace visible (sin aviso, pero una URL ilegible por cita).
     - **Código nuevo**: `app/notificaciones/whatsapp.py` (funciones puras: plantilla `PLANTILLA_RECORDATORIO_WHATSAPP`, `telefono_whatsapp`, `nombre_saludo`, `enlace_whatsapp`); en `app/tareas/recordatorio.py`, `linea_cita_html`, `boton_whatsapp` y `dividir_resumen`; `enviar_aviso_peluquero` acepta `parse_mode` y `reply_markup` opcionales. Los avisos instantáneos siguen en texto plano, sin `parse_mode` ni botones.
@@ -99,6 +102,7 @@ App web de gestión de citas para una peluquería/barbería real (RM, de Molina)
     - **Política de privacidad**: nueva finalidad (el peluquero *puede* enviar un recordatorio por WhatsApp desde su móvil), WhatsApp junto a Instagram en el párrafo de Meta, e Instagram y ciudad en los datos que van a Telegram. Sin tocar los marcadores `[…]`. No hace falta subir `CONSENTIMIENTO_VERSION`: recordar la cita ya era una finalidad.
     - Sin migraciones ni endpoints nuevos; el cron sigue a `0 20 * * *`. **395 tests** en verde; lint con los mismos 17 errores de antes.
     - **Probado de verdad** con un bot de Telegram de pruebas de Cristian (no el del peluquero): el resumen con las citas de la BD local y un día inventado de 30 citas (2 mensajes, 23 + 5 botones). Los botones abren WhatsApp con el texto correcto.
+    - **En producción** (1 dic 2026): sin migraciones, así que bastó con el merge a `main`. El resumen de esa noche llegó a Molina con el formato nuevo y los botones funcionan. Molina validó el texto de `PLANTILLA_RECORDATORIO_WHATSAPP`.
 ### Frontend
 - Fase A: cimientos (axios con interceptores 401/409, AuthContext, rutas por rol).
 - Fase B: Login y Registro con estética premium negro/oro, tema claro/oscuro, fuentes self-hosted.
@@ -112,7 +116,7 @@ App web de gestión de citas para una peluquería/barbería real (RM, de Molina)
 - Mi cuenta:
   - al cambiar la contraseña se cierra la sesión y se vuelve a `/login` con un aviso;
   - sección "Sesiones" con el botón "Cerrar sesión en todos los dispositivos": pide confirmación con un modal y lleva a `/login` con un aviso.
-- **Fase F** (en rama, sin merge): cambios en la política de privacidad (ver punto 16 del backend) y un comentario en `src/constants/ubicaciones.js` que avisa de la copia en el backend y del test que las vigila.
+- **Fase F** (en producción desde el 1 dic 2026): cambios en la política de privacidad (ver punto 16 del backend) y un comentario en `src/constants/ubicaciones.js` que avisa de la copia en el backend y del test que las vigila.
 ---
  
 ## Limitaciones conocidas (aceptadas)
@@ -129,13 +133,13 @@ App web de gestión de citas para una peluquería/barbería real (RM, de Molina)
 - Dependencias: FastAPI 0.115.5 / Starlette / slowapi usan `asyncio.iscoroutinefunction`, deprecado en Python 3.14 (~580 warnings en pytest; se elimina en 3.16). Fase aparte de actualización (en Starlette moderno `HTTP_422_UNPROCESSABLE_ENTITY` pasa a ser `HTTP_422_UNPROCESSABLE_CONTENT`).
 - 17 errores previos de `npm run lint`.
 - Probar `python scripts/purga_citas.py --dry-run` con Docker levantado.
-- **Tras la Fase F** (1 dic 2026):
-  - **Revocar el token del bot de pruebas** `@Chivaaatoobot` en @BotFather (salió en un log durante las pruebas) y poner el nuevo en `backend/.env`.
-  - **Logs de Vercel**: buscar `api.telegram.org/bot` en los logs de `/cron/recordatorio`. Si aparece, el token del bot del peluquero se ha filtrado antes del arreglo: revocarlo, cambiar `TELEGRAM_BOT_TOKEN` en Vercel (Production) y volver a desplegar.
-  - **Max Duration** de la función del backend en Vercel: el resumen puede tardar varios segundos (timeout de 3 s por mensaje y 1 s de pausa entre mensajes). Sin Fluid compute el límite es de 10 s.
-  - **Que Molina valide el texto** de `PLANTILLA_RECORDATORIO_WHATSAPP`.
-  - En el `backend/.env` local quedan comentadas las variables de Telegram del peluquero: borrarlas cuando se confirme que están en Vercel.
-  - **Avisar del tope de citas activas al entrar en Reservar** (con `GET /citas/mias`): estaba apuntado en la Fase F, pero no entró en su alcance.
+- **Tras la Fase F**, resueltos el 1 dic 2026:
+  - ~~Revocar el token del bot de pruebas `@Chivaaatoobot`~~ ✅: revocado en @BotFather (había salido en un log durante las pruebas) y el nuevo está en `backend/.env`.
+  - ~~Logs de Vercel~~ ✅: en los logs de `/cron/recordatorio` no aparece `api.telegram.org/bot`, así que el token del bot del peluquero no se filtró antes del arreglo.
+  - ~~Texto de `PLANTILLA_RECORDATORIO_WHATSAPP`~~ ✅: validado por Molina.
+  - ~~Variables de Telegram del peluquero en el `.env` local~~ ✅: confirmadas en Vercel (Production) y borradas del `.env` local (comprobado el 2 dic: ya no están).
+- **Max Duration** de la función del backend en Vercel: sin revisar en el panel. El proyecto usa Fluid compute por defecto (300 s), que deja margen de sobra (el resumen tarda 1–3 s y, en un día muy lleno, unos segundos más). Solo habría que mirarlo si se desactivara Fluid compute, porque entonces el límite sería de 10 s.
+- **Avisar del tope de citas activas al entrar en Reservar** (con `GET /citas/mias`): estaba apuntado en la Fase F, pero no entró en su alcance.
 ---
  
 ## Próximas funciones (rama `feature/*` desde `main`)
@@ -143,8 +147,8 @@ App web de gestión de citas para una peluquería/barbería real (RM, de Molina)
 Se pueden empezar ya en su rama. Todo está decidido con Molina; el detalle técnico está en `CLAUDE.md`. Una fase por rama y por chat. Las migraciones Alembic se aplican a mano en Neon (URL directa) **antes** del merge.
  
 ### ~~Fase E — Ciudad de la cita + Instagram obligatorio~~ ✅ en producción (8 nov 2026, ver "Completado")
-### Fase F — Recordatorios a clientes por WhatsApp (`feature/recordatorio-whatsapp`) — ✅ implementada, **pendiente de commit y merge**
-- Hecha el 1 dic 2026: ver "Completado", punto 16. Al final, `DIRECCION_ALCALA` se duplicó en backend y frontend, vigilada por un test, en vez de servirla con un endpoint. El resumen lleva botones en lugar de enlaces de texto.
+### ~~Fase F — Recordatorios a clientes por WhatsApp~~ ✅ en producción (1 dic 2026, commit `732a09a`, ver "Completado")
+- Ver "Completado", punto 16. Al final, `DIRECCION_ALCALA` se duplicó en backend y frontend, vigilada por un test, en vez de servirla con un endpoint. El resumen lleva botones en lugar de enlaces de texto.
 - A tener en cuenta: el resumen llega entre las 21:00 y las 22:59 según la época del año. Si a Molina le parece tarde para escribir a clientes, se adelanta el cron (decisión suya).
 - Que el envío fuera automático, sin pulsar nada, solo sería posible con la API oficial de WhatsApp Business: de pago, con verificación del negocio en Meta, plantillas aprobadas y consentimiento de los clientes. Fuera de alcance; si Molina lo quiere, sería una fase aparte.
 ### Fase G — Email "¡Te echamos de menos!" (`feature/email-reactivacion`)
@@ -153,6 +157,7 @@ Se pueden empezar ya en su rama. Todo está decidido con Molina; el detalle téc
 - Necesita: cuenta de Brevo, autenticar el dominio (SPF/DKIM/DMARC en Cloudflare; ahora mismo el dominio solo tiene los 3 registros de la web), un cron diario `/cron/reactivacion` y 3 campos nuevos en `Usuario`.
 ### Datos que tiene que dar Molina
 - ~~Dirección exacta del local de Alcalá la Real (Fase E)~~ → dada: C/Camino Nuevo Nº 11.
+- ~~Texto del recordatorio por WhatsApp (Fase F)~~ → validado el 1 dic 2026.
 - Remitente y dirección de respuesta del email, y si quiere retocar el texto (Fase G).
 - Rellenar los marcadores `[…]` de las páginas legales, incluido el mecanismo de transferencia de Vercel.
 ### Futuro próximo — Reserva como invitado (sin diseñar)
@@ -211,8 +216,8 @@ Vite escucha solo en `127.0.0.1:5173` (`server.host` en `vite.config.js`), no en
   - con `select version()`, a qué servidor se conecta (Docker = "… on x86_64-pc-linux-gnu"; Windows = "… on x86_64-windows"). Como todos son 18, la versión no sirve para distinguirlos;
   - `alembic current`, contrastado con `docker exec peluqueria-db psql -U peluqueria -d peluqueria -c "select version_num from alembic_version"`.
 - Esa BD de Windows se migró por error a `e5f6a1b2c3d4` el 8 nov (antes estaba en `c70da527d6e9`; solo cambios de esquema, sin pérdida de datos). No se usa.
-- **Telegram en local**: nunca con el bot ni el chat del peluquero (el `backend/.env` local llegó a tenerlos). Usar el bot de pruebas de Cristian (`@Chivaaatoobot`, con su propio `chat_id`) o dejar las variables vacías. Después de cambiar el `.env`, reiniciar uvicorn: `--reload` no vuelve a leer el `.env`.
-- **Cuentas de prueba locales** (1 dic 2026): `admin@test.com` (admin) y `cliente@test.com` (cliente, con el móvil de Cristian para probar los botones de WhatsApp), creadas a mano; las contraseñas no se guardan en el repo. También hay un tramo de horario los miércoles de 9:00 a 18:00 y dos citas del 02/12 para probar el resumen.
+- **Telegram en local**: nunca con el bot ni el chat del peluquero (el `backend/.env` local llegó a tenerlos; ya están borrados). Usar el bot de pruebas de Cristian (`@Chivaaatoobot`, con su propio `chat_id`; su token se cambió el 1 dic) o dejar las variables vacías. Después de cambiar el `.env`, reiniciar uvicorn: `--reload` no vuelve a leer el `.env`.
+- **Cuentas de prueba locales** (1 dic 2026): `admin@test.com` (admin) y `cliente@test.com` (cliente, con el móvil de Cristian para probar los botones de WhatsApp), creadas a mano; las contraseñas no se guardan en el repo. También hay un tramo de horario los miércoles de 9:00 a 18:00 y dos citas del 02/12 que se usaron para probar el resumen (para volver a probarlo, crear citas para "mañana").
  
 ---
  
@@ -223,10 +228,5 @@ Vite escucha solo en `127.0.0.1:5173` (`server.host` en `vite.config.js`), no en
 3. ~~Retirar el `DEFAULT 'alcala'` de `citas.ubicacion`~~ ✅ en producción el 10 nov 2026 (migración `f6a1b2c3d4e5`).
 4. ~~Borrar Render~~ ✅ 10 nov 2026 (servicios borrados y Blueprint desconectado). La configuración (`render.yaml`, `DESPLIEGUE_RENDER.md`) se queda en el repo como forma de despliegue alternativa.
 5. ~~`pg_dump` periódico de Neon~~ ✅ semanal con `backup-rm.ps1` desde el 10 nov 2026.
-6. ~~**Fase F**~~ ✅ implementada y verificada en local el 1 dic 2026 (rama `feature/recordatorio-whatsapp`).
-7. **Cerrar la Fase F**:
-   1. commit en la rama;
-   2. merge a `main` y push (Vercel despliega solo; no hay migraciones);
-   3. esa noche, comprobar que el resumen le llega a Molina con los botones (o lanzar el cron a mano, sabiendo que **le llega de verdad**);
-   4. revisar los pendientes "Tras la Fase F" (token de pruebas, logs y Max Duration de Vercel, texto de la plantilla).
-8. **Fase G** (email de reactivación) en un chat nuevo. Ir cerrando pendientes menores (dependencias, lint, política de privacidad).
+6. ~~**Fase F**~~ ✅ en producción desde el 1 dic 2026 (commit `732a09a`): resumen nocturno con botones de WhatsApp confirmado. Pendientes de después del despliegue resueltos.
+7. **Fase G** (email de reactivación) en un chat nuevo, en la rama `feature/email-reactivacion`. Antes, Molina tiene que dar el remitente y la dirección de respuesta del email. Ir cerrando pendientes menores (dependencias, lint, política de privacidad, aviso del tope de citas en Reservar).
