@@ -1,5 +1,25 @@
+import EnlaceInstagramRM from '../components/layout/EnlaceInstagramRM'
 import LegalLayout from '../components/layout/LegalLayout'
 
+// Políticas de privacidad de los proveedores (comprobadas el 02/12/2026).
+const POLITICAS = {
+  vercel: 'https://vercel.com/legal/privacy-notice',
+  neon: 'https://neon.com/privacy-policy',
+  telegram: 'https://telegram.org/privacy',
+  instagram: 'https://privacycenter.instagram.com/policy',
+  whatsapp: 'https://www.whatsapp.com/legal/privacy-policy-eea',
+}
+
+function EnlaceExterno({ href, children }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  )
+}
+
+// Lo que falta por concretar (mecanismos de transferencia, NIF, etc.) está en comentarios
+// "PENDIENTE": no se ve en la web, pero no se pierde. Lo completa el titular o un profesional.
 export default function PoliticaPrivacidad() {
   return (
     <LegalLayout titulo="Política de Privacidad">
@@ -12,7 +32,8 @@ export default function PoliticaPrivacidad() {
       <ul>
         <li><strong>Denominación social / nombre comercial:</strong> RM — Peluquería · Barbería</li>
         <li><strong>Razón social / titular:</strong> RMolinaStyle</li>
-        <li><strong>Email de contacto:</strong>Aún no disponible (consulte rmolinastyle en Instagram)</li>
+        <li><strong>Contacto:</strong> por Instagram, en <EnlaceInstagramRM /></li>
+        {/* PENDIENTE (titular): email de contacto cuando lo haya. */}
       </ul>
 
       <h2>Datos que tratamos</h2>
@@ -39,9 +60,11 @@ export default function PoliticaPrivacidad() {
         <li>Contactar al cliente en caso de cambios o incidencias en su cita.</li>
         <li>
           Usuario de Instagram: canal de contacto del peluquero con el cliente sobre sus citas (en
-          Granada, para concretar el lugar de la cita, ya que no hay local fijo).
-          [Justificación de pedirlo obligatorio teniendo ya el teléfono (principio de minimización),
-          que asume el titular.]
+          Granada, para concretar el lugar de la cita, ya que no hay local fijo). Se pide como
+          obligatorio porque es el canal habitual del peluquero para gestionar las citas con sus
+          clientes.
+          {/* PENDIENTE (titular): justificación de pedirlo obligatorio teniendo ya el teléfono
+              (principio de minimización). */}
         </li>
       </ul>
 
@@ -64,12 +87,17 @@ export default function PoliticaPrivacidad() {
           <strong>Vercel Inc.</strong> — proveedor de alojamiento de la web y de ejecución del
           servidor de la aplicación (funciones ejecutadas en Frankfurt, Unión Europea). Al ser una
           empresa con sede en EE. UU., puede implicar una <strong>transferencia internacional de
-          datos</strong>; base legal aplicable: [indicar mecanismo de transferencia, p. ej. Marco de
-          Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo].
+          datos</strong>. Las garantías que aplica se describen en su{' '}
+          <EnlaceExterno href={POLITICAS.vercel}>política de privacidad</EnlaceExterno>.
+          {/* PENDIENTE (titular/profesional): mecanismo de transferencia de Vercel (p. ej. Marco
+              de Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo). */}
         </li>
         <li>
           <strong>Neon</strong> — proveedor de la base de datos (servidores en Frankfurt, Unión
-          Europea). [Indicar razón social del proveedor y mecanismo de transferencia, si aplica.]
+          Europea). Más información en su{' '}
+          <EnlaceExterno href={POLITICAS.neon}>política de privacidad</EnlaceExterno>.
+          {/* PENDIENTE (titular/profesional): razón social del proveedor (su política redirige
+              a la de Databricks) y mecanismo de transferencia, si aplica. */}
         </li>
         <li>
           <strong>Cloudflare, Inc.</strong> — proveedor de red de distribución de contenido (CDN)
@@ -78,8 +106,10 @@ export default function PoliticaPrivacidad() {
         <li>
           <strong>Telegram Messenger Inc.</strong> — usado únicamente para notificaciones internas
           al peluquero (recordatorios de citas). Implica una <strong>transferencia internacional
-          de datos fuera de la UE</strong>; base legal aplicable: [indicar mecanismo de transferencia,
-          p. ej. cláusulas contractuales tipo o decisión de adecuación].
+          de datos fuera de la UE</strong>. Más información en su{' '}
+          <EnlaceExterno href={POLITICAS.telegram}>política de privacidad</EnlaceExterno>.
+          {/* PENDIENTE (titular/profesional): mecanismo de transferencia de Telegram (p. ej.
+              cláusulas contractuales tipo o decisión de adecuación). */}
         </li>
       </ul>
       <p>No se ceden datos a terceros con fines comerciales ni publicitarios.</p>
@@ -88,28 +118,36 @@ export default function PoliticaPrivacidad() {
       <p>
         El uso de Telegram para el envío de notificaciones al peluquero implica la transferencia de
         datos (nombre del cliente, teléfono, usuario de Instagram, fecha, hora y ciudad de la cita)
-        a servidores fuera del Espacio Económico Europeo. La base legal de esta transferencia es:
-        [indicar mecanismo aplicable].
+        a servidores fuera del Espacio Económico Europeo. Las garantías que aplica Telegram se
+        describen en su <EnlaceExterno href={POLITICAS.telegram}>política de privacidad</EnlaceExterno>.
+        {/* PENDIENTE (titular/profesional): base legal (mecanismo) de esta transferencia. */}
       </p>
       <p>
         El alojamiento de la aplicación lo presta Vercel Inc., empresa con sede en EE. UU. Aunque
         el servidor de la aplicación se ejecuta en Frankfurt (UE), el proveedor puede acceder a
-        los datos desde fuera del Espacio Económico Europeo. La base legal de esta transferencia
-        es: [indicar mecanismo aplicable, p. ej. Marco de Privacidad de Datos UE-EE. UU. o
-        cláusulas contractuales tipo].
+        los datos desde fuera del Espacio Económico Europeo. Las garantías que aplica se describen
+        en su <EnlaceExterno href={POLITICAS.vercel}>política de privacidad</EnlaceExterno>.
+        {/* PENDIENTE (titular/profesional): base legal de esta transferencia (p. ej. Marco de
+            Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo). */}
       </p>
       <p>
         Cuando el peluquero contacta contigo por Instagram o te envía por WhatsApp el recordatorio
         de tu cita, la comunicación la presta Meta (Instagram y WhatsApp), que puede tratar los
-        datos fuera del Espacio Económico Europeo. [Indicar el
-        mecanismo de transferencia aplicable y el papel de Meta en este tratamiento.]
+        datos fuera del Espacio Económico Europeo. Más información en las políticas de privacidad
+        de <EnlaceExterno href={POLITICAS.instagram}>Instagram</EnlaceExterno> y{' '}
+        <EnlaceExterno href={POLITICAS.whatsapp}>WhatsApp</EnlaceExterno>.
+        {/* PENDIENTE (titular/profesional): mecanismo de transferencia aplicable y papel de Meta
+            en este tratamiento. */}
       </p>
 
       <h2>Plazo de conservación</h2>
       <p>
-        Los datos se conservarán mientras el usuario mantenga su cuenta activa y, una vez suprimida,
-        durante el plazo mínimo exigido por las obligaciones legales aplicables.
-        [Indicar plazo concreto si se conoce.]
+        Los datos de tu cuenta se conservan mientras la mantengas activa. El historial de citas se
+        borra automáticamente a los 24 meses. Si eliminas tu cuenta, tus datos personales (nombre,
+        email, teléfono e Instagram) se anonimizan en ese momento y tus citas futuras se cancelan.
+        {/* Los 24 meses son RETENCION_MESES del backend (purga diaria /cron/purga): si se cambia
+            allí, cambiarlo aquí. PENDIENTE (titular/profesional): revisar si alguna obligación
+            legal exige conservar algún dato más tiempo. */}
       </p>
 
       <h2>Derechos del interesado</h2>
@@ -125,8 +163,8 @@ export default function PoliticaPrivacidad() {
         <li><strong>Portabilidad:</strong> recibir tus datos en formato estructurado.</li>
       </ul>
       <p>
-        Puedes ejercer estos derechos desde tu cuenta (sección «Mi cuenta») o enviando
-        un escrito a <a href="mailto:[email de contacto]">[email de contacto]</a>.
+        Puedes ejercer estos derechos desde tu cuenta (sección «Mi cuenta») o escribiéndonos por
+        Instagram a <EnlaceInstagramRM />.
       </p>
       <p>
         Si no obtienes una respuesta satisfactoria, puedes reclamar ante la{' '}

@@ -1,3 +1,4 @@
+import EnlaceInstagramRM from '../components/layout/EnlaceInstagramRM'
 import LegalLayout from '../components/layout/LegalLayout'
 
 export default function AvisoLegal() {
@@ -13,7 +14,9 @@ export default function AvisoLegal() {
       <ul>
         <li><strong>Denominación social / nombre comercial:</strong> RM — Peluquería · Barbería</li>
         <li><strong>Razón social / titular:</strong> RMolinaStyle</li>
-        <li><strong>Email de contacto:</strong>Aún no disponible (consulte rmolinastyle en Instagram)</li>
+        <li><strong>Contacto:</strong> por Instagram, en <EnlaceInstagramRM /></li>
+        {/* PENDIENTE (titular): el art. 10 de la LSSI-CE exige también el NIF y el domicilio
+            del titular, y un email de contacto cuando lo haya. */}
       </ul>
 
       <h2>Objeto y actividad</h2>
@@ -45,8 +48,8 @@ export default function AvisoLegal() {
 
       <h2>Contacto</h2>
       <p>
-        Para cualquier consulta relacionada con este aviso legal puede dirigirse a{' '}
-        <a href="mailto:[email de contacto]">[email de contacto]</a>.
+        Para cualquier consulta sobre este aviso legal, escríbenos por Instagram a{' '}
+        <EnlaceInstagramRM />.
       </p>
     </LegalLayout>
   )

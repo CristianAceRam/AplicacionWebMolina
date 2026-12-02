@@ -67,7 +67,7 @@ Dependencias de seguridad: `get_usuario_actual`, `solo_admin`.
  
 ## Modelo de datos (basado en FRANJAS de 30 min)
  
-- **Usuario**: `id`, `email` (único), `password_hash`, `telefono`, `nombre_completo`, `rol` ('admin' | 'cliente'), `bloqueado` (bool), `inasistencias` (int, almacenado), `consentimiento_version`, `consentimiento_fecha`, **`instagram`** (str, nullable en BD pero obligatorio para reservar — Fase E, en producción), **`token_version`** (int, def. 0: versión de sesión que va en el claim `ver` del JWT; subirla invalida los tokens emitidos antes), **`acepta_comunicaciones`** (bool, def. false), **`comunicaciones_fecha`** (timestamp, nullable), **`ultimo_email_reactivacion`** (timestamp, nullable) — los tres últimos NUEVOS, Fase G.
+- **Usuario**: `id`, `email` (único), `password_hash`, `telefono`, `nombre_completo`, `rol` ('admin' | 'cliente'), `bloqueado` (bool), `inasistencias` (int, almacenado), `consentimiento_version`, `consentimiento_fecha`, **`instagram`** (str, nullable en BD pero obligatorio para reservar — Fase E, en producción), **`token_version`** (int, def. 0: versión de sesión que va en el claim `ver` del JWT; subirla invalida los tokens emitidos antes), **`acepta_comunicaciones`** (bool, def. false), **`comunicaciones_fecha`** (timestamp, nullable), **`ultimo_email_reactivacion`** (timestamp, nullable) — los tres últimos son de la Fase G, **aparcada: aún no existen en la BD ni en el código**.
 - **Servicio**: `id`, `nombre`, `duracion_minutos` (**múltiplo de 30, máximo 300 min = 5 h**), `precio`, `activo` (borrado lógico). **Mismos servicios y precios en las dos ciudades.**
 - **HorarioPeluquero**: tramos de apertura por día de la semana (varios tramos/día). Horario recurrente semanal, **único para las dos ciudades**.
 - **Cita**: `id`, `cliente_id`, `servicio_id`, `fecha`, `hora_inicio`, `hora_fin`, `estado` ('activa' | 'cancelada' | 'no_asistida'), **`ubicacion`** ('alcala' | 'granada', obligatoria — Fase E, en producción, ver "Ubicaciones").
@@ -184,7 +184,9 @@ Endpoints `/cron/*`: protegidos con `Authorization: Bearer <CRON_SECRET>` (compa
  
 ---
  
-## Email de reactivación "¡Te echamos de menos en RM Molina Style!" (NUEVO — Fase G)
+## Email de reactivación "¡Te echamos de menos en RM Molina Style!" (Fase G — APARCADA)
+ 
+> **Aparcada el 2 de diciembre de 2026** por decisión del desarrollador: no empezarla salvo que se retome. El diseño se queda aquí por si se recupera. Mientras tanto, nada de lo que sigue (campos nuevos, Brevo, cron, checkbox de comunicaciones, página de baja) existe en el código.
  
 Email a clientes que llevan `DIAS_REACTIVACION = 28` días (constante configurable) sin cita.
  
@@ -254,9 +256,11 @@ NO usar nunca la etiqueta "Confirmada".
  
 ## Cumplimiento legal (RGPD, LOPDGDD, LSSI-CE — España)
  
-**Páginas legales** (públicas, enlazadas desde un footer en TODAS las páginas), con marcadores `[…]` que rellena el titular o un profesional:
-- `/aviso-legal`: titular, NIF, dirección, email de contacto.
-- `/politica-privacidad`: responsable (el negocio); encargados: **Vercel Inc.** (alojamiento y ejecución, funciones en Frankfurt; empresa de EE. UU. → transferencia internacional, mecanismo pendiente `[…]`), **Neon** (BD, Frankfurt/UE), **Cloudflare** (DNS), **Telegram** (transferencia fuera de la UE), **Brevo** (envío de emails, UE — Fase G); datos recogidos (nombre, email, teléfono, historial de citas, ciudad de la cita, **Instagram, obligatorio para reservar**); finalidades (gestión de reservas y avisos; contacto del peluquero por Instagram/WhatsApp; comunicaciones comerciales **solo con consentimiento**); base legal; plazo de conservación; derechos y cómo ejercerlos; reclamación ante la AEPD.
+**Páginas legales** (públicas, enlazadas desde un footer en TODAS las páginas):
+- **Sin marcadores `[…]` a la vista** (desde el 2 dic 2026): lo que falta por concretar está en comentarios JSX `{/* PENDIENTE … */}` dentro de las páginas (`frontend/src/pages/AvisoLegal.jsx`, `PoliticaPrivacidad.jsx`), que no se ven en la web. Lo completa el titular o un profesional; no inventar contenido legal (mecanismos de transferencia, NIF, plazos).
+- **Contacto**: mientras no haya email de contacto, por **Instagram, `@rmolinastyle`** (constante `INSTAGRAM_RM` en `frontend/src/constants/contacto.js` y componente `EnlaceInstagramRM`). Nunca `mailto:` con un email inventado.
+- `/aviso-legal`: titular y contacto. **Faltan el NIF y el domicilio del titular** (los exige el art. 10 de la LSSI-CE): pendiente de que los dé Molina.
+- `/politica-privacidad`: responsable (el negocio); encargados: **Vercel Inc.** (alojamiento y ejecución, funciones en Frankfurt; empresa de EE. UU. → transferencia internacional; la página enlaza a su política de privacidad y el mecanismo concreto está como `PENDIENTE`), **Neon** (BD, Frankfurt/UE), **Cloudflare** (DNS), **Telegram** (transferencia fuera de la UE), **Brevo** (envío de emails, UE — Fase G); datos recogidos (nombre, email, teléfono, historial de citas, ciudad de la cita, **Instagram, obligatorio para reservar**); finalidades (gestión de reservas y avisos; contacto del peluquero por Instagram/WhatsApp; comunicaciones comerciales **solo con consentimiento**); base legal; plazo de conservación (el real de la app: citas borradas a los `RETENCION_MESES` = 24 meses y anonimización inmediata al eliminar la cuenta; si cambia `RETENCION_MESES`, cambiar también el texto); derechos y cómo ejercerlos; reclamación ante la AEPD. Las transferencias internacionales (Vercel, Neon, Telegram, Meta) enlazan a la política de privacidad de cada proveedor, sin afirmar un mecanismo concreto.
 - `/politica-cookies`: solo almacenamiento técnico (JWT en `localStorage`) → **sin banner de cookies**. Si algún día se añade analítica: banner con aceptar/rechazar al mismo nivel, sin cargar nada antes del consentimiento.
 **Consentimiento en el registro**: checkbox NO premarcado con enlace a la política de privacidad; se guarda `consentimiento_version` y `consentimiento_fecha`. La reserva no lleva checkbox (ejecución de contrato).
  

@@ -1,3 +1,4 @@
+import EnlaceInstagramRM from '../components/layout/EnlaceInstagramRM'
 import LegalLayout from '../components/layout/LegalLayout'
 
 export default function PoliticaCookies() {
@@ -56,8 +57,8 @@ export default function PoliticaCookies() {
 
       <h2>Contacto</h2>
       <p>
-        Para cualquier duda sobre el almacenamiento de datos en tu navegador puedes escribirnos
-        a <a href="mailto:[email de contacto]">[email de contacto]</a>.
+        Para cualquier duda sobre el almacenamiento de datos en tu navegador, escríbenos por
+        Instagram a <EnlaceInstagramRM />.
       </p>
     </LegalLayout>
   )

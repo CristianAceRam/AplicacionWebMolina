@@ -129,7 +129,11 @@ App web de gestión de citas para una peluquería/barbería real (RM, de Molina)
  
 ## Pendientes menores
  
-- Política de privacidad: mecanismo de transferencia de Vercel (`[…]`), y los nuevos marcadores de la Fase E (justificación de pedir Instagram obligatorio —minimización— y transferencia de Meta). Los rellena Molina o un profesional.
+- **Páginas legales** (rama `feature/textos-legales`, 2 dic 2026): ya no se ven marcadores `[…]`. El contacto es por Instagram (`@rmolinastyle`) mientras no haya email. Lo que falta por concretar está en comentarios `{/* PENDIENTE … */}` dentro de `AvisoLegal.jsx` y `PoliticaPrivacidad.jsx`; lo completan Molina o un profesional:
+  - **NIF y domicilio del titular** en el aviso legal (los exige el art. 10 de la LSSI-CE) y un email de contacto cuando lo haya;
+  - mecanismo de las transferencias internacionales de Vercel, Neon, Telegram y Meta (la página ya enlaza a la política de privacidad de cada uno), razón social de Neon (su política redirige a la de Databricks) y papel de Meta;
+  - justificación de pedir el Instagram obligatorio teniendo ya el teléfono (minimización);
+  - si alguna obligación legal exige conservar algún dato más de lo que la app ya hace (citas borradas a los 24 meses, anonimización al eliminar la cuenta).
 - Dependencias: FastAPI 0.115.5 / Starlette / slowapi usan `asyncio.iscoroutinefunction`, deprecado en Python 3.14 (~580 warnings en pytest; se elimina en 3.16). Fase aparte de actualización (en Starlette moderno `HTTP_422_UNPROCESSABLE_ENTITY` pasa a ser `HTTP_422_UNPROCESSABLE_CONTENT`).
 - 17 errores previos de `npm run lint`.
 - Probar `python scripts/purga_citas.py --dry-run` con Docker levantado.
@@ -151,15 +155,17 @@ Se pueden empezar ya en su rama. Todo está decidido con Molina; el detalle téc
 - Ver "Completado", punto 16. Al final, `DIRECCION_ALCALA` se duplicó en backend y frontend, vigilada por un test, en vez de servirla con un endpoint. El resumen lleva botones en lugar de enlaces de texto.
 - A tener en cuenta: el resumen llega entre las 21:00 y las 22:59 según la época del año. Si a Molina le parece tarde para escribir a clientes, se adelanta el cron (decisión suya).
 - Que el envío fuera automático, sin pulsar nada, solo sería posible con la API oficial de WhatsApp Business: de pago, con verificación del negocio en Meta, plantillas aprobadas y consentimiento de los clientes. Fuera de alcance; si Molina lo quiere, sería una fase aparte.
-### Fase G — Email "¡Te echamos de menos!" (`feature/email-reactivacion`)
+### Fase G — Email "¡Te echamos de menos!" (`feature/email-reactivacion`) — ⏸️ APARCADA (2 dic 2026)
+- **Aparcada por decisión de Cristian**: no se empieza salvo que se retome. El diseño se mantiene en `CLAUDE.md` por si se recupera.
 - Email a clientes con 28 días sin cita, un solo email por periodo de inactividad. Gratis con **Brevo** (300 emails/día, empresa de la UE).
 - Es comunicación comercial: **solo a quien dé su consentimiento** (checkbox aparte y no premarcado en el registro + interruptor en Mi cuenta). Las cuentas existentes no reciben nada hasta que lo activen. Baja en un clic en cada email.
 - Necesita: cuenta de Brevo, autenticar el dominio (SPF/DKIM/DMARC en Cloudflare; ahora mismo el dominio solo tiene los 3 registros de la web), un cron diario `/cron/reactivacion` y 3 campos nuevos en `Usuario`.
 ### Datos que tiene que dar Molina
 - ~~Dirección exacta del local de Alcalá la Real (Fase E)~~ → dada: C/Camino Nuevo Nº 11.
 - ~~Texto del recordatorio por WhatsApp (Fase F)~~ → validado el 1 dic 2026.
-- Remitente y dirección de respuesta del email, y si quiere retocar el texto (Fase G).
-- Rellenar los marcadores `[…]` de las páginas legales, incluido el mecanismo de transferencia de Vercel.
+- Remitente y dirección de respuesta del email, y si quiere retocar el texto (Fase G, aparcada).
+- **NIF y domicilio del titular** para el aviso legal, y un email de contacto si lo quiere tener.
+- Completar los `PENDIENTE` de las páginas legales (mecanismos de transferencia y demás), él o un profesional.
 ### Futuro próximo — Reserva como invitado (sin diseñar)
 Reservar sin cuenta, con limitaciones: sin historial, sin recordatorios y sin emails. Cuestiones abiertas en `CLAUDE.md` ("Fuera de alcance").
  
@@ -229,4 +235,6 @@ Vite escucha solo en `127.0.0.1:5173` (`server.host` en `vite.config.js`), no en
 4. ~~Borrar Render~~ ✅ 10 nov 2026 (servicios borrados y Blueprint desconectado). La configuración (`render.yaml`, `DESPLIEGUE_RENDER.md`) se queda en el repo como forma de despliegue alternativa.
 5. ~~`pg_dump` periódico de Neon~~ ✅ semanal con `backup-rm.ps1` desde el 10 nov 2026.
 6. ~~**Fase F**~~ ✅ en producción desde el 1 dic 2026 (commit `732a09a`): resumen nocturno con botones de WhatsApp confirmado. Pendientes de después del despliegue resueltos.
-7. **Fase G** (email de reactivación) en un chat nuevo, en la rama `feature/email-reactivacion`. Antes, Molina tiene que dar el remitente y la dirección de respuesta del email. Ir cerrando pendientes menores (dependencias, lint, política de privacidad, aviso del tope de citas en Reservar).
+7. ~~**Fase G**~~ ⏸️ aparcada el 2 dic 2026.
+8. **Páginas legales sin huecos `[…]`** (rama `feature/textos-legales`): contacto por Instagram y texto neutro en lugar de los marcadores. Pendiente de commit, merge a `main` y comprobar las tres páginas en producción.
+9. Ir cerrando pendientes menores: dependencias, lint, aviso del tope de citas en Reservar y los datos legales que tiene que dar Molina (NIF y domicilio).
